@@ -33,3 +33,19 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Secrets / environment files - NEVER commit real credentials
+secrets.properties
+*.env
+.env.*
+
+# Gradle wrapper jar exception (keep the wrapper, ignore other build jars)
+!gradle/wrapper/gradle-wrapper.jar
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor swap files
+*.swp
+*~

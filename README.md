@@ -6,6 +6,15 @@ Goal: understand and re-implement, by myself, the key ideas of
 Clean Architecture, modularization, Jetpack Compose and unidirectional
 data flow (UDF) in a real app-like structure.
 
+The main goal is to learn to **think in architecture**: how to divide modules,
+where each responsibility lives, how data flows in one direction, and how to
+keep the system maintainable when features grow. The goal is not to produce
+code fast, but to be able to answer:
+
+- Why does this module exist? What are its inputs, outputs, and invariants?
+- What is allowed to depend on what? (dependency rules)
+- Where would a new feature be added, and what would it touch?
+
 ## What I learned / focus
 - Layered architecture: UI / Domain (UseCase) / Data (Repository, DataSource)
 - Multi-module & feature isolation (api + impl)
@@ -16,9 +25,28 @@ data flow (UDF) in a real app-like structure.
 - android/nowinandroid — https://github.com/android/nowinandroid
 - android10/Android-CleanArchitecture — Clean Architecture concepts
 
+We study the **ideas** (offline-first, modularization, UDF, repository pattern)
+and re-implement them from scratch with our own code.
+
+## Documentation
+| Doc | Content |
+| --- | --- |
+| [docs/01-reference-analysis.md](docs/01-reference-analysis.md) | Analysis of the reference app: what it is, features, module responsibilities |
+| [docs/02-architecture-blueprint.md](docs/02-architecture-blueprint.md) | Our own architecture blueprint: module map, dependency rules, data flow, milestones |
+
+## Roadmap
+1. **Phase 0 - Blueprint** (done): architecture docs, module contracts, dependency rules
+2. **Phase 1 - Skeleton**: Gradle multi-module project, module `:core:model` (pure domain models)
+3. **Phase 2 - Data layer**: `:core:database` + `:core:data` (repository, offline-first)
+4. **Phase 3 - UI layer**: `:core:designsystem` + one `:feature:` module (UDF, ViewModel + StateFlow)
+5. **Phase 4 - App shell**: `:app` navigation wiring everything together
+6. **Phase 5 - Extend**: add a second feature by only touching its own module (the maintainability test)
+
 ## Note
 This is a study repository. All implementation code is written by me.
 No source code from the referenced repositories is copied.
+All content (code, docs, commit messages) is in English only.
+Each phase ends with a short "why is it designed this way" note in the docs.
 
 ## License
 All rights reserved for now. The license will be decided as the project evolves.
