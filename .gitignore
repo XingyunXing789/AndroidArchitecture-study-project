@@ -1,3 +1,6 @@
+# WorkBuddy local session data (never commit)
+.workbuddy/
+
 # Gradle files
 .gradle/
 build/
