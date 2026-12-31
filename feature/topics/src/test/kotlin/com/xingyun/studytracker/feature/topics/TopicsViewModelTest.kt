@@ -1,5 +1,6 @@
 package com.xingyun.studytracker.feature.topics
 
+import com.xingyun.studytracker.core.designsystem.text.UiText
 import com.xingyun.studytracker.core.domain.usecase.AddTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.GetTopicsUseCase
 import com.xingyun.studytracker.core.domain.usecase.SearchTopicsUseCase
@@ -18,7 +19,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -88,7 +88,7 @@ class TopicsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(0, repository.addTopicCalls)
-        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertEquals(UiText.Resource(R.string.error_title_blank), viewModel.uiState.value.errorMessage)
         assertTrue(viewModel.uiState.value.topics.isEmpty())
 
         viewModel.onErrorShown()
@@ -137,6 +137,25 @@ class TopicsViewModelTest {
 
             assertEquals("", viewModel.uiState.value.searchQuery)
             assertEquals(2, viewModel.uiState.value.topics.size)
+            collector.cancel()
+        }
+
+    @Test
+    fun `status change on a missing topic surfaces the localized not-found message`() =
+        runTest(mainDispatcher) {
+            val repository = FakeTopicRepository()
+            val viewModel = viewModelFor(repository)
+
+            val collector = backgroundScope.launch { viewModel.uiState.collect { } }
+            advanceUntilIdle()
+
+            viewModel.onStatusChange(99L, StudyStatus.DONE)
+            advanceUntilIdle()
+
+            assertEquals(
+                UiText.Resource(R.string.error_topic_not_found),
+                viewModel.uiState.value.errorMessage,
+            )
             collector.cancel()
         }
 

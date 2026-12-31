@@ -3,7 +3,9 @@ package com.xingyun.studytracker.feature.topicdetail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xingyun.studytracker.core.common.Result
+import com.xingyun.studytracker.core.designsystem.text.UiText
 import com.xingyun.studytracker.core.domain.usecase.AddNoteUseCase
+import com.xingyun.studytracker.core.domain.usecase.DeleteTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveNotesUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.UpdateTopicStatusUseCase
@@ -21,10 +23,12 @@ import kotlinx.coroutines.launch
 /**
  * State holder for one topic and its notes.
  *
- * Three sources are merged into one immutable state:
+ * Sources merged into one immutable state:
  * 1. [ObserveTopicUseCase]  - the topic row (Flow)
  * 2. [ObserveNotesUseCase]  - the note list (Flow)
  * 3. local [noteDraft] / [errorMessage] - transient input and error channel
+ * 4. local [isDeleted] - one-way flag set after a successful delete; the route
+ *    observes it and leaves the screen
  */
 class TopicDetailViewModel(
     private val topicId: Long,
@@ -32,10 +36,12 @@ class TopicDetailViewModel(
     private val observeNotes: ObserveNotesUseCase,
     private val updateTopicStatus: UpdateTopicStatusUseCase,
     private val addNote: AddNoteUseCase,
+    private val deleteTopic: DeleteTopicUseCase,
 ) : ViewModel() {
 
     private val noteDraft = MutableStateFlow("")
-    private val errorMessage = MutableStateFlow<String?>(null)
+    private val errorMessage = MutableStateFlow<UiText?>(null)
+    private val isDeleted = MutableStateFlow(false)
 
     private val content: Flow<Pair<Topic?, List<Note>>> =
         combine(
@@ -44,13 +50,19 @@ class TopicDetailViewModel(
         ) { topic, notes -> topic to notes }
 
     val uiState: StateFlow<TopicDetailUiState> =
-        combine(content, noteDraft, errorMessage) { (topic, notes), draft, error ->
+        combine(
+            content,
+            noteDraft,
+            errorMessage,
+            isDeleted,
+        ) { (topic, notes), draft, error, deleted ->
             TopicDetailUiState(
                 isLoading = false,
                 topic = topic,
                 notes = notes,
                 noteDraft = draft,
                 errorMessage = error,
+                isDeleted = deleted,
             )
         }.stateIn(
             scope = viewModelScope,
@@ -67,9 +79,7 @@ class TopicDetailViewModel(
         viewModelScope.launch {
             when (val result = addNote(topicId, content)) {
                 is Result.Success -> noteDraft.value = ""
-                is Result.Error -> {
-                    errorMessage.value = result.throwable.message ?: "Something went wrong"
-                }
+                is Result.Error -> errorMessage.value = result.error.toUiText()
             }
         }
     }
@@ -78,9 +88,21 @@ class TopicDetailViewModel(
         viewModelScope.launch {
             when (val result = updateTopicStatus(topicId, status)) {
                 is Result.Success -> Unit
-                is Result.Error -> {
-                    errorMessage.value = result.throwable.message ?: "Something went wrong"
-                }
+                is Result.Error -> errorMessage.value = result.error.toUiText()
+            }
+        }
+    }
+
+    /**
+     * Deletes the topic and its notes. On success [TopicDetailUiState.isDeleted]
+     * becomes true and the route navigates back; the ViewModel never talks to
+     * navigation itself.
+     */
+    fun onDelete() {
+        viewModelScope.launch {
+            when (val result = deleteTopic(topicId)) {
+                is Result.Success -> isDeleted.value = true
+                is Result.Error -> errorMessage.value = result.error.toUiText()
             }
         }
     }

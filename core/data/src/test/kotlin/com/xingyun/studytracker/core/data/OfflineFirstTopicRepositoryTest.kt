@@ -3,7 +3,9 @@ package com.xingyun.studytracker.core.data
 import com.xingyun.studytracker.core.common.AppDispatchers
 import com.xingyun.studytracker.core.common.Result
 import com.xingyun.studytracker.core.common.TimeProvider
+import com.xingyun.studytracker.core.common.TransactionRunner
 import com.xingyun.studytracker.core.database.entity.TopicEntity
+import com.xingyun.studytracker.core.model.AppError
 import com.xingyun.studytracker.core.model.StudyStatus
 import com.xingyun.studytracker.core.model.Topic
 import kotlinx.coroutines.CoroutineDispatcher
@@ -24,11 +26,21 @@ class OfflineFirstTopicRepositoryTest {
     private val topicDao = FakeTopicDao()
     private val noteDao = FakeNoteDao()
     private val timeProvider = TimeProvider { FIXED_TIME }
+
+    /**
+     * JVM stand-in for Room's withTransaction: the fake DAOs have no real
+     * transaction manager, so the block simply runs. The production
+     * implementation (RoomTransactionRunner) is what provides atomicity.
+     */
+    private val transactionRunner = object : TransactionRunner {
+        override suspend fun <T> run(block: suspend () -> T): T = block()
+    }
     private val repository = OfflineFirstTopicRepository(
         topicDao = topicDao,
         noteDao = noteDao,
         timeProvider = timeProvider,
         dispatchers = dispatchers,
+        transactionRunner = transactionRunner,
     )
 
     @Test
@@ -44,10 +56,10 @@ class OfflineFirstTopicRepositoryTest {
     }
 
     @Test
-    fun `addTopic with blank title fails with Error and writes nothing`() = runTest(testDispatcher) {
+    fun `addTopic with blank title returns TitleBlank and writes nothing`() = runTest(testDispatcher) {
         val result = repository.addTopic(title = "  ", description = "")
 
-        assertTrue(result is Result.Error)
+        assertEquals(Result.Error(AppError.Validation.TitleBlank), result)
         assertTrue(topicDao.topics.value.isEmpty())
     }
 
@@ -96,20 +108,69 @@ class OfflineFirstTopicRepositoryTest {
     }
 
     @Test
-    fun `updateStatus on a missing topic returns Error`() = runTest(testDispatcher) {
+    fun `updateStatus on a missing topic returns TopicNotFound`() = runTest(testDispatcher) {
         val result = repository.updateStatus(topicId = 99L, status = StudyStatus.DONE)
 
-        assertTrue(result is Result.Error)
+        assertEquals(Result.Error(AppError.TopicNotFound(99L)), result)
         assertEquals(1, topicDao.updateStatusCalls)
     }
 
     @Test
-    fun `addNote with blank content is rejected by the model invariant`() = runTest(testDispatcher) {
+    fun `addNote with blank content returns NoteBlank without touching storage`() = runTest(testDispatcher) {
         val result = repository.addNote(topicId = 1L, content = "   ")
 
-        assertTrue(result is Result.Error)
+        assertEquals(Result.Error(AppError.Validation.NoteBlank), result)
         assertEquals(0, noteDao.insertCalls)
+        assertEquals(0, topicDao.touchCalls)
     }
+
+    @Test
+    fun `addNote bumps the parent topic timestamp and inserts the trimmed note`() = runTest(testDispatcher) {
+        topicDao.topics.value = listOf(topicEntity(id = 1L, updatedAtMillis = FIXED_TIME - 500))
+
+        val result = repository.addNote(topicId = 1L, content = "  remember this  ")
+
+        assertTrue(result is Result.Success)
+        assertEquals(FIXED_TIME, topicDao.topics.value.single().updatedAtMillis)
+        assertEquals(1, noteDao.insertCalls)
+        assertEquals("remember this", noteDao.notes.value.single().content)
+    }
+
+    @Test
+    fun `addNote on a missing topic returns TopicNotFound and inserts no orphan note`() =
+        runTest(testDispatcher) {
+            val result = repository.addNote(topicId = 42L, content = "orphan")
+
+            assertEquals(Result.Error(AppError.TopicNotFound(42L)), result)
+            assertEquals(1, topicDao.touchCalls)
+            assertEquals(0, noteDao.insertCalls)
+        }
+
+    @Test
+    fun `deleteTopic removes an existing topic`() = runTest(testDispatcher) {
+        topicDao.topics.value = listOf(topicEntity(id = 1L), topicEntity(id = 2L))
+
+        val result = repository.deleteTopic(topicId = 1L)
+
+        assertEquals(Result.Success(Unit), result)
+        assertEquals(listOf(2L), topicDao.topics.value.map { it.id })
+        assertEquals(1, topicDao.deleteCalls)
+    }
+
+    @Test
+    fun `deleteTopic on a missing topic returns TopicNotFound`() = runTest(testDispatcher) {
+        val result = repository.deleteTopic(topicId = 77L)
+
+        assertEquals(Result.Error(AppError.TopicNotFound(77L)), result)
+    }
+
+    private fun topicEntity(id: Long, updatedAtMillis: Long = FIXED_TIME) = TopicEntity(
+        id = id,
+        title = "Topic $id",
+        description = "",
+        status = StudyStatus.NOT_STARTED.name,
+        updatedAtMillis = updatedAtMillis,
+    )
 
     private companion object {
         const val FIXED_TIME = 1_700_000_000_000L

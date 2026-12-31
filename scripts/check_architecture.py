@@ -72,6 +72,24 @@ def source_imports(module: str) -> list[tuple[str, str, int]]:
     return found
 
 
+def source_lines(module: str) -> list[tuple[str, int, str]]:
+    """Returns (relative_file, line_number, text) for src/main Kotlin sources."""
+    src = module_dir(module) / "src" / "main" / "kotlin"
+    if not src.exists():
+        return []
+    found: list[tuple[str, int, str]] = []
+    for path in sorted(src.rglob("*.kt")):
+        rel = path.relative_to(ROOT).as_posix()
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            found.append((rel, number, line))
+    return found
+
+
+# Matches Compose calls that render a hardcoded literal, e.g. Text("Add topic")
+# or Text(text = "No notes yet."). Copy must come from stringResource(R.string.*).
+HARDCODED_TEXT = re.compile(r'\bText\(\s*(?:text\s*=\s*)?"')
+
+
 def main() -> int:
     modules = parse_modules()
     deps = {module: project_deps(module) for module in modules}
@@ -136,6 +154,18 @@ def main() -> int:
             if name.startswith(ANDROID_IMPORT_PREFIXES):
                 fail("R6-pure-jvm", f"{rel}:{line} imports {name}")
     checks.append(("R6-pure-jvm", "model/common/domain/testing have zero Android imports"))
+
+    # R7: user-facing copy lives in string resources, never in composables.
+    for module in modules:
+        if not (module.startswith(":feature:") or module == ":app"):
+            continue
+        for rel, line_number, line in source_lines(module):
+            stripped = line.strip()
+            if stripped.startswith(("//", "*")):
+                continue
+            if HARDCODED_TEXT.search(line):
+                fail("R7-string-resources", f"{rel}:{line_number} renders a hardcoded string literal")
+    checks.append(("R7-string-resources", "feature/app composables read copy from string resources"))
 
     # Report
     print("Architecture guard")

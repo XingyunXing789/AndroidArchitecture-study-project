@@ -6,11 +6,13 @@ import com.xingyun.studytracker.core.common.DefaultAppDispatchers
 import com.xingyun.studytracker.core.common.SystemTimeProvider
 import com.xingyun.studytracker.core.common.TimeProvider
 import com.xingyun.studytracker.core.data.OfflineFirstTopicRepository
+import com.xingyun.studytracker.core.database.RoomTransactionRunner
 import com.xingyun.studytracker.core.database.StudyDatabase
 import com.xingyun.studytracker.core.database.createStudyDatabase
 import com.xingyun.studytracker.core.domain.repository.TopicRepository
 import com.xingyun.studytracker.core.domain.usecase.AddNoteUseCase
 import com.xingyun.studytracker.core.domain.usecase.AddTopicUseCase
+import com.xingyun.studytracker.core.domain.usecase.DeleteTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.GetTopicsUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveNotesUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveTopicUseCase
@@ -42,6 +44,9 @@ class AppContainer(context: Context) {
             noteDao = database.noteDao(),
             timeProvider = timeProvider,
             dispatchers = dispatchers,
+            // Room's withTransaction, hidden behind the TransactionRunner
+            // interface so :core:data never imports Room.
+            transactionRunner = RoomTransactionRunner(database),
         )
     }
 
@@ -54,4 +59,5 @@ class AppContainer(context: Context) {
     val addTopicUseCase: AddTopicUseCase by lazy { AddTopicUseCase(topicRepository) }
     val updateTopicStatusUseCase: UpdateTopicStatusUseCase by lazy { UpdateTopicStatusUseCase(topicRepository) }
     val addNoteUseCase: AddNoteUseCase by lazy { AddNoteUseCase(topicRepository) }
+    val deleteTopicUseCase: DeleteTopicUseCase by lazy { DeleteTopicUseCase(topicRepository) }
 }

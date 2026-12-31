@@ -47,4 +47,20 @@ interface TopicDao {
      */
     @Query("UPDATE topics SET status = :status, updated_at_millis = :updatedAtMillis WHERE id = :id")
     suspend fun updateStatus(id: Long, status: String, updatedAtMillis: Long): Int
+
+    /**
+     * Bumps updated_at_millis without changing anything else. Used when a
+     * child row (a note) changes, so "recently touched topics first" stays
+     * truthful. Returns the number of updated rows (0 = topic does not exist).
+     */
+    @Query("UPDATE topics SET updated_at_millis = :updatedAtMillis WHERE id = :id")
+    suspend fun touch(id: Long, updatedAtMillis: Long): Int
+
+    /**
+     * Deletes a topic. Notes are removed by the ON DELETE CASCADE foreign key
+     * declared on NoteEntity, so no orphan rows can survive. Returns the
+     * number of deleted rows (0 = topic does not exist).
+     */
+    @Query("DELETE FROM topics WHERE id = :id")
+    suspend fun deleteById(id: Long): Int
 }

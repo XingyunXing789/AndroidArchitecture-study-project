@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_title">Topic detail</string>
+    <string name="detail_back">Back</string>
+    <string name="detail_missing">This topic no longer exists.</string>
+    <string name="detail_delete">Delete</string>
+    <string name="detail_delete_dialog_title">Delete this topic?</string>
+    <string name="detail_delete_dialog_text">Its notes will be deleted too. This cannot be undone.</string>
+    <string name="detail_delete_confirm">Delete</string>
+    <string name="detail_delete_cancel">Cancel</string>
+    <string name="detail_note_label">Add a note</string>
+    <string name="detail_note_save">Save note</string>
+    <string name="detail_notes_title">Notes (%1$d)</string>
+    <string name="detail_notes_empty">No notes yet.</string>
+
+    <string name="error_title_blank">Title must not be blank</string>
+    <string name="error_note_blank">Note must not be blank</string>
+    <string name="error_topic_not_found">That topic no longer exists</string>
+    <string name="error_storage">Could not save your change. Please try again.</string>
+</resources>

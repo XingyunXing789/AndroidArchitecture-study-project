@@ -3,6 +3,7 @@ package com.xingyun.studytracker.feature.topics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xingyun.studytracker.core.common.Result
+import com.xingyun.studytracker.core.designsystem.text.UiText
 import com.xingyun.studytracker.core.domain.usecase.AddTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.SearchTopicsUseCase
 import com.xingyun.studytracker.core.domain.usecase.UpdateTopicStatusUseCase
@@ -38,7 +39,7 @@ class TopicsViewModel(
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
-    private val errorMessage = MutableStateFlow<String?>(null)
+    private val errorMessage = MutableStateFlow<UiText?>(null)
 
     /**
      * Active topic list: a blank query follows all topics, any other query
@@ -93,13 +94,16 @@ class TopicsViewModel(
         errorMessage.value = null
     }
 
+    /**
+     * Every write goes through here. A failure carries a typed [AppError];
+     * it is translated to a [UiText] right at this boundary, so the UI state
+     * only ever holds messages the screen can resolve to localized text.
+     */
     private fun launchWrite(write: suspend () -> Result<*>) {
         viewModelScope.launch {
             when (val result = write()) {
                 is Result.Success -> Unit
-                is Result.Error -> {
-                    errorMessage.value = result.throwable.message ?: "Something went wrong"
-                }
+                is Result.Error -> errorMessage.value = result.error.toUiText()
             }
         }
     }

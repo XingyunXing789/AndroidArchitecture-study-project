@@ -36,8 +36,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.xingyun.studytracker.core.designsystem.text.asString
 import com.xingyun.studytracker.core.designsystem.theme.statusColor
 import com.xingyun.studytracker.core.designsystem.theme.statusLabel
 import com.xingyun.studytracker.core.model.StudyStatus
@@ -81,16 +83,19 @@ fun TopicsScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    // Resource lookup happens here, in composition; the effect only receives
+    // the already-resolved String.
+    val errorText = state.errorMessage?.asString()
 
-    LaunchedEffect(state.errorMessage) {
-        val message = state.errorMessage ?: return@LaunchedEffect
+    LaunchedEffect(errorText) {
+        val message = errorText ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
         onErrorDismiss()
     }
 
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text("Study Tracker") }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.topics_title)) }) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(
@@ -108,7 +113,7 @@ fun TopicsScreen(
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = onSearchQueryChange,
-                label = { Text("Search topics") },
+                label = { Text(stringResource(R.string.topics_search_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -132,9 +137,9 @@ fun TopicsScreen(
                 ) {
                     Text(
                         text = if (state.searchQuery.isBlank()) {
-                            "No topics yet. Add your first study topic above."
+                            stringResource(R.string.topics_empty)
                         } else {
-                            "No topics match your search."
+                            stringResource(R.string.topics_search_empty)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -172,14 +177,14 @@ private fun AddTopicForm(
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
-            label = { Text("Topic title") },
+            label = { Text(stringResource(R.string.add_topic_title_label)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = description,
             onValueChange = { description = it },
-            label = { Text("Description (optional)") },
+            label = { Text(stringResource(R.string.add_topic_description_label)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -193,7 +198,7 @@ private fun AddTopicForm(
             },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Add topic")
+            Text(stringResource(R.string.add_topic_button))
         }
     }
 }

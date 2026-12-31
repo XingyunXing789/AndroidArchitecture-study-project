@@ -3,6 +3,7 @@ package com.xingyun.studytracker.core.data
 import com.xingyun.studytracker.core.common.AppDispatchers
 import com.xingyun.studytracker.core.common.Result
 import com.xingyun.studytracker.core.common.TimeProvider
+import com.xingyun.studytracker.core.common.TransactionRunner
 import com.xingyun.studytracker.core.database.dao.NoteDao
 import com.xingyun.studytracker.core.database.dao.TopicDao
 import com.xingyun.studytracker.core.database.entity.NoteEntity
@@ -10,6 +11,7 @@ import com.xingyun.studytracker.core.database.entity.TopicEntity
 import com.xingyun.studytracker.core.database.mapper.toDomain
 import com.xingyun.studytracker.core.database.mapper.toEntity
 import com.xingyun.studytracker.core.domain.repository.TopicRepository
+import com.xingyun.studytracker.core.model.AppError
 import com.xingyun.studytracker.core.model.Note
 import com.xingyun.studytracker.core.model.StudyStatus
 import com.xingyun.studytracker.core.model.Topic
@@ -27,6 +29,8 @@ import kotlinx.coroutines.withContext
  * - Writes run on [AppDispatchers.io] (Room forbids main-thread writes) and
  *   return [Result] instead of throwing, except for [CancellationException]
  *   which is always rethrown so coroutine cancellation keeps working.
+ * - Failures become [AppError] values at this boundary: the domain never sees
+ *   SQLite exceptions, and the UI never sees exception messages.
  * - Entities never leave this module: mapping to domain models happens here.
  */
 class OfflineFirstTopicRepository(
@@ -34,6 +38,7 @@ class OfflineFirstTopicRepository(
     private val noteDao: NoteDao,
     private val timeProvider: TimeProvider,
     private val dispatchers: AppDispatchers,
+    private val transactionRunner: TransactionRunner,
 ) : TopicRepository {
 
     override fun observeTopics(): Flow<List<Topic>> =
@@ -48,8 +53,9 @@ class OfflineFirstTopicRepository(
     override fun observeNotes(topicId: Long): Flow<List<Note>> =
         noteDao.observeByTopic(topicId).map { entities -> entities.map(NoteEntity::toDomain) }
 
-    override suspend fun addTopic(title: String, description: String): Result<Long> =
-        ioResult {
+    override suspend fun addTopic(title: String, description: String): Result<Long> {
+        if (title.isBlank()) return Result.Error(AppError.Validation.TitleBlank)
+        return ioResult {
             val topic = Topic(
                 id = UNASSIGNED_ID,
                 title = title.trim(),
@@ -59,34 +65,66 @@ class OfflineFirstTopicRepository(
             )
             topicDao.insert(topic.toEntity())
         }
+    }
 
     override suspend fun updateStatus(topicId: Long, status: StudyStatus): Result<Unit> =
         ioResult {
             val updatedRows = topicDao.updateStatus(topicId, status.name, timeProvider.nowMillis())
-            if (updatedRows == 0) error("Topic $topicId does not exist")
+            if (updatedRows == 0) throw TopicNotFoundException(topicId)
         }
 
-    override suspend fun addNote(topicId: Long, content: String): Result<Long> =
-        ioResult {
+    /**
+     * Inserts a note AND bumps the parent topic's `updated_at_millis` inside
+     * one transaction, so the topic list ("most recently touched first") never
+     * lags behind its notes and a missing parent leaves no orphan note.
+     *
+     * The touch runs before the insert on purpose: its row count doubles as
+     * the "does this topic exist?" check without a separate SELECT.
+     */
+    override suspend fun addNote(topicId: Long, content: String): Result<Long> {
+        if (content.isBlank()) return Result.Error(AppError.Validation.NoteBlank)
+        return ioResult {
             val note = Note(
                 id = UNASSIGNED_ID,
                 topicId = topicId,
                 content = content.trim(),
                 createdAtMillis = timeProvider.nowMillis(),
             )
-            noteDao.insert(note.toEntity())
+            transactionRunner.run {
+                val touchedRows = topicDao.touch(topicId, note.createdAtMillis)
+                if (touchedRows == 0) throw TopicNotFoundException(topicId)
+                noteDao.insert(note.toEntity())
+            }
+        }
+    }
+
+    override suspend fun deleteTopic(topicId: Long): Result<Unit> =
+        ioResult {
+            val deletedRows = topicDao.deleteById(topicId)
+            if (deletedRows == 0) throw TopicNotFoundException(topicId)
         }
 
+    /**
+     * Single place where exceptions become [Result]:
+     * - [CancellationException] is rethrown (structured concurrency).
+     * - [TopicNotFoundException] becomes [AppError.TopicNotFound].
+     * - everything else (SQLite, disk, constraint) becomes [AppError.Storage].
+     */
     private suspend fun <T> ioResult(block: suspend () -> T): Result<T> =
         withContext(dispatchers.io) {
             try {
                 Result.Success(block())
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: TopicNotFoundException) {
+                Result.Error(AppError.TopicNotFound(e.topicId))
             } catch (e: Exception) {
-                Result.Error(e)
+                Result.Error(AppError.Storage)
             }
         }
+
+    /** Internal control-flow signal; never escapes this class. */
+    private class TopicNotFoundException(val topicId: Long) : Exception()
 
     private companion object {
         /** 0 tells Room to auto-generate the primary key. */

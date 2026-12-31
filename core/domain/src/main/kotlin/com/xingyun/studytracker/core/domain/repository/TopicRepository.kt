@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.Flow
  *
  * Contract:
  * - Reads return [Flow] so observers see every later change (single source of truth).
- * - Writes return [Result] instead of throwing; failures are part of the API.
+ * - Writes return [Result] instead of throwing; failures are part of the API
+ *   and are expressed as [com.xingyun.studytracker.core.model.AppError] values.
  * - Only domain models cross this boundary, never database entities.
  */
 interface TopicRepository {
@@ -34,4 +35,11 @@ interface TopicRepository {
     suspend fun updateStatus(topicId: Long, status: StudyStatus): Result<Unit>
 
     suspend fun addNote(topicId: Long, content: String): Result<Long>
+
+    /**
+     * Deletes a topic together with its notes (atomic, cascading).
+     * Fails with [com.xingyun.studytracker.core.model.AppError.TopicNotFound]
+     * when the id does not exist.
+     */
+    suspend fun deleteTopic(topicId: Long): Result<Unit>
 }

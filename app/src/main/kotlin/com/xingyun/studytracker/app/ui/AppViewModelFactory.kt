@@ -38,6 +38,7 @@ object AppViewModelFactory {
                 observeNotes = container.observeNotesUseCase,
                 updateTopicStatus = container.updateTopicStatusUseCase,
                 addNote = container.addNoteUseCase,
+                deleteTopic = container.deleteTopicUseCase,
             )
         }
     }

@@ -17,6 +17,8 @@ class FakeTopicDao : TopicDao {
     val topics = MutableStateFlow<List<TopicEntity>>(emptyList())
     var nextId = 1L
     var updateStatusCalls: Int = 0
+    var touchCalls: Int = 0
+    var deleteCalls: Int = 0
 
     override fun observeAll(): Flow<List<TopicEntity>> = topics
 
@@ -48,6 +50,25 @@ class FakeTopicDao : TopicDao {
             it[index] = it[index].copy(status = status, updatedAtMillis = updatedAtMillis)
         }
         return 1
+    }
+
+    override suspend fun touch(id: Long, updatedAtMillis: Long): Int {
+        touchCalls++
+        val current = topics.value
+        val index = current.indexOfFirst { it.id == id }
+        if (index == -1) return 0
+        topics.value = current.toMutableList().also {
+            it[index] = it[index].copy(updatedAtMillis = updatedAtMillis)
+        }
+        return 1
+    }
+
+    override suspend fun deleteById(id: Long): Int {
+        deleteCalls++
+        val current = topics.value
+        val remaining = current.filterNot { it.id == id }
+        topics.value = remaining
+        return current.size - remaining.size
     }
 }
 

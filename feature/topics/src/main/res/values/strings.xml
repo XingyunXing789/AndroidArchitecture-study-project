@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="topics_title">Study Tracker</string>
+    <string name="topics_search_label">Search topics</string>
+    <string name="topics_empty">No topics yet. Add your first study topic above.</string>
+    <string name="topics_search_empty">No topics match your search.</string>
+    <string name="add_topic_title_label">Topic title</string>
+    <string name="add_topic_description_label">Description (optional)</string>
+    <string name="add_topic_button">Add topic</string>
+
+    <string name="error_title_blank">Title must not be blank</string>
+    <string name="error_note_blank">Note must not be blank</string>
+    <string name="error_topic_not_found">That topic no longer exists</string>
+    <string name="error_storage">Could not save your change. Please try again.</string>
+</resources>

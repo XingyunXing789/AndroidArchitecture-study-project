@@ -2,6 +2,7 @@ package com.xingyun.studytracker.core.testing
 
 import com.xingyun.studytracker.core.common.Result
 import com.xingyun.studytracker.core.domain.repository.TopicRepository
+import com.xingyun.studytracker.core.model.AppError
 import com.xingyun.studytracker.core.model.Note
 import com.xingyun.studytracker.core.model.StudyStatus
 import com.xingyun.studytracker.core.model.Topic
@@ -17,12 +18,14 @@ import kotlinx.coroutines.flow.map
  * - Ports are expected to grow (search, delete, ...). With copies, each port
  *   change would force N edits and the copies silently drift apart.
  *
- * What it deliberately mimics from Room:
+ * What it deliberately mimics from the real repository:
  * - Observers are backed by [MutableStateFlow], so writes re-emit to readers.
  * - Topics come back ordered by `updatedAtMillis` descending, newest first.
- * - A missing topic id makes updateStatus fail with Result.Error.
- * - Add calls are counted so use case tests can prove invalid input never
- *   reaches the repository.
+ * - Blank input is rejected with the same [AppError.Validation] values.
+ * - A missing topic id yields [AppError.TopicNotFound]; adding a note bumps
+ *   the parent topic's timestamp; deleting a topic removes its notes.
+ * - Add/update/delete calls are counted so use case tests can prove invalid
+ *   input never reaches the repository.
  */
 class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository {
 
@@ -37,6 +40,8 @@ class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository 
     var updateStatusCalls: Int = 0
         private set
     var searchCalls: Int = 0
+        private set
+    var deleteCalls: Int = 0
         private set
 
     override fun observeTopics(): Flow<List<Topic>> =
@@ -61,11 +66,12 @@ class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository 
 
     override suspend fun addTopic(title: String, description: String): Result<Long> {
         addTopicCalls++
+        if (title.isBlank()) return Result.Error(AppError.Validation.TitleBlank)
         val id = nextId++
         topics.value = topics.value + Topic(
             id = id,
-            title = title,
-            description = description,
+            title = title.trim(),
+            description = description.trim(),
             status = StudyStatus.NOT_STARTED,
             updatedAtMillis = 1_000L + id,
         )
@@ -76,7 +82,7 @@ class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository 
         updateStatusCalls++
         val current = topics.value
         if (current.none { topic -> topic.id == topicId }) {
-            return Result.Error(IllegalArgumentException("Topic $topicId does not exist"))
+            return Result.Error(AppError.TopicNotFound(topicId))
         }
         topics.value = current.map { topic ->
             if (topic.id == topicId) {
@@ -90,9 +96,31 @@ class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository 
 
     override suspend fun addNote(topicId: Long, content: String): Result<Long> {
         addNoteCalls++
+        if (content.isBlank()) return Result.Error(AppError.Validation.NoteBlank)
+        val current = topics.value
+        if (current.none { topic -> topic.id == topicId }) {
+            return Result.Error(AppError.TopicNotFound(topicId))
+        }
         val id = nextId++
-        val note = Note(id = id, topicId = topicId, content = content, createdAtMillis = 2_000L + id)
+        val timestamp = 2_000L + id
+        val note = Note(id = id, topicId = topicId, content = content.trim(), createdAtMillis = timestamp)
         notes.value = notes.value + (topicId to (notes.value[topicId].orEmpty() + note))
+        // Mirrors the production transaction: a new note makes its topic the
+        // most recently updated one.
+        topics.value = current.map { topic ->
+            if (topic.id == topicId) topic.copy(updatedAtMillis = timestamp) else topic
+        }
         return Result.Success(id)
+    }
+
+    override suspend fun deleteTopic(topicId: Long): Result<Unit> {
+        deleteCalls++
+        val current = topics.value
+        if (current.none { topic -> topic.id == topicId }) {
+            return Result.Error(AppError.TopicNotFound(topicId))
+        }
+        topics.value = current.filterNot { topic -> topic.id == topicId }
+        notes.value = notes.value - topicId
+        return Result.Success(Unit)
     }
 }

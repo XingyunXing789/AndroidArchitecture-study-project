@@ -1,6 +1,8 @@
 package com.xingyun.studytracker.feature.topicdetail
 
+import com.xingyun.studytracker.core.designsystem.text.UiText
 import com.xingyun.studytracker.core.domain.usecase.AddNoteUseCase
+import com.xingyun.studytracker.core.domain.usecase.DeleteTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveNotesUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.UpdateTopicStatusUseCase
@@ -18,7 +20,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -45,6 +46,7 @@ class TopicDetailViewModelTest {
             observeNotes = ObserveNotesUseCase(repository),
             updateTopicStatus = UpdateTopicStatusUseCase(repository),
             addNote = AddNoteUseCase(repository),
+            deleteTopic = DeleteTopicUseCase(repository),
         )
 
     @Test
@@ -111,7 +113,7 @@ class TopicDetailViewModelTest {
         advanceUntilIdle()
 
         assertEquals(0, repository.addNoteCalls)
-        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertEquals(UiText.Resource(R.string.error_note_blank), viewModel.uiState.value.errorMessage)
         assertTrue(viewModel.uiState.value.notes.isEmpty())
         assertEquals("   ", viewModel.uiState.value.noteDraft)
 
@@ -133,6 +135,44 @@ class TopicDetailViewModelTest {
         advanceUntilIdle()
 
         assertEquals(StudyStatus.IN_PROGRESS, viewModel.uiState.value.topic?.status)
+        collector.cancel()
+    }
+
+    @Test
+    fun `onDelete removes the topic and flips isDeleted so the route can leave`() = runTest(mainDispatcher) {
+        val repository = FakeTopicRepository(listOf(topic(1L, "Kotlin")))
+        repository.addNote(1L, "A note that must go with the topic")
+        val viewModel = viewModelFor(repository)
+
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        viewModel.onDelete()
+        advanceUntilIdle()
+
+        assertEquals(1, repository.deleteCalls)
+        assertTrue(viewModel.uiState.value.isDeleted)
+        assertNull(viewModel.uiState.value.topic)
+        assertTrue(viewModel.uiState.value.notes.isEmpty())
+        collector.cancel()
+    }
+
+    @Test
+    fun `onDelete on a missing topic keeps isDeleted false and reports not-found`() = runTest(mainDispatcher) {
+        val repository = FakeTopicRepository(emptyList())
+        val viewModel = viewModelFor(repository, topicId = 99L)
+
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        viewModel.onDelete()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isDeleted)
+        assertEquals(
+            UiText.Resource(R.string.error_topic_not_found),
+            viewModel.uiState.value.errorMessage,
+        )
         collector.cancel()
     }
 

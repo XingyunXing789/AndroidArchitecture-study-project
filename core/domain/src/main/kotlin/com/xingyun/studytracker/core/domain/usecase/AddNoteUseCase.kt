@@ -2,6 +2,7 @@ package com.xingyun.studytracker.core.domain.usecase
 
 import com.xingyun.studytracker.core.common.Result
 import com.xingyun.studytracker.core.domain.repository.TopicRepository
+import com.xingyun.studytracker.core.model.AppError
 
 /**
  * Adds a note to a topic.
@@ -13,7 +14,7 @@ import com.xingyun.studytracker.core.domain.repository.TopicRepository
 class AddNoteUseCase(private val repository: TopicRepository) {
     suspend operator fun invoke(topicId: Long, content: String): Result<Long> {
         if (content.isBlank()) {
-            return Result.Error(IllegalArgumentException("Note content must not be blank"))
+            return Result.Error(AppError.Validation.NoteBlank)
         }
         return repository.addNote(topicId, content.trim())
     }

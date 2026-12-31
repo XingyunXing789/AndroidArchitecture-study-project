@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,11 +32,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.xingyun.studytracker.core.designsystem.text.asString
 import com.xingyun.studytracker.core.designsystem.theme.statusColor
 import com.xingyun.studytracker.core.designsystem.theme.statusLabel
 import com.xingyun.studytracker.core.model.Note
@@ -50,12 +55,21 @@ fun TopicDetailRoute(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Navigation is a pure reaction to state: once the topic is deleted the
+    // route simply leaves the screen. The ViewModel does not know about
+    // NavController, and the screen does not decide when to go back.
+    LaunchedEffect(state.isDeleted) {
+        if (state.isDeleted) onBack()
+    }
+
     TopicDetailScreen(
         state = state,
         onBack = onBack,
         onStatusChange = viewModel::onStatusChange,
         onNoteDraftChange = viewModel::onNoteDraftChange,
         onAddNote = viewModel::onAddNote,
+        onDelete = viewModel::onDelete,
         onErrorDismiss = viewModel::onErrorShown,
         modifier = modifier,
     )
@@ -70,24 +84,37 @@ fun TopicDetailScreen(
     onStatusChange: (StudyStatus) -> Unit,
     onNoteDraftChange: (String) -> Unit,
     onAddNote: () -> Unit,
+    onDelete: () -> Unit,
     onErrorDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val errorText = state.errorMessage?.asString()
 
-    LaunchedEffect(state.errorMessage) {
-        val message = state.errorMessage ?: return@LaunchedEffect
+    LaunchedEffect(errorText) {
+        val message = errorText ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
         onErrorDismiss()
     }
+
+    // Confirmation dialog visibility is pure UI state: it never outlives the
+    // screen and nothing outside this composable needs to know about it.
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Topic detail") },
+                title = { Text(stringResource(R.string.detail_title)) },
                 navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Back") }
+                    TextButton(onClick = onBack) { Text(stringResource(R.string.detail_back)) }
+                },
+                actions = {
+                    if (state.topic != null && !state.isDeleted) {
+                        TextButton(onClick = { showDeleteDialog = true }) {
+                            Text(stringResource(R.string.detail_delete))
+                        }
+                    }
                 },
             )
         },
@@ -110,7 +137,7 @@ fun TopicDetailScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "This topic no longer exists.",
+                    text = stringResource(R.string.detail_missing),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -127,6 +154,27 @@ fun TopicDetailScreen(
                     .padding(innerPadding),
             )
         }
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text(stringResource(R.string.detail_delete_dialog_title)) },
+            text = { Text(stringResource(R.string.detail_delete_dialog_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        onDelete()
+                    },
+                ) { Text(stringResource(R.string.detail_delete_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text(stringResource(R.string.detail_delete_cancel))
+                }
+            },
+        )
     }
 }
 
@@ -180,21 +228,21 @@ private fun TopicDetailContent(
                 OutlinedTextField(
                     value = noteDraft,
                     onValueChange = onNoteDraftChange,
-                    label = { Text("Add a note") },
+                    label = { Text(stringResource(R.string.detail_note_label)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Button(
                     onClick = onAddNote,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Save note")
+                    Text(stringResource(R.string.detail_note_save))
                 }
             }
         }
 
         item(key = "notes-title") {
             Text(
-                text = "Notes (${notes.size})",
+                text = stringResource(R.string.detail_notes_title, notes.size),
                 style = MaterialTheme.typography.titleMedium,
             )
         }
@@ -202,7 +250,7 @@ private fun TopicDetailContent(
         if (notes.isEmpty()) {
             item(key = "notes-empty") {
                 Text(
-                    text = "No notes yet.",
+                    text = stringResource(R.string.detail_notes_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

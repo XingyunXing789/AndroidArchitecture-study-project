@@ -37,15 +37,17 @@ and re-implement them from scratch with our own code.
 | [docs/04-phase-2-notes.md](docs/04-phase-2-notes.md) | Phase 2 notes: Room entities/DAOs, repository port + adapter, use cases, ER model |
 | [docs/05-phase-3-notes.md](docs/05-phase-3-notes.md) | Phase 3 & 4 notes: Compose UI, ViewModel + StateFlow UDF, manual DI, navigation |
 | [docs/06-phase-5-notes.md](docs/06-phase-5-notes.md) | Phase 5 notes: audit findings, search feature, `:core:testing`, CI, architecture guard |
+| [docs/07-phase-6-notes.md](docs/07-phase-6-notes.md) | Phase 6 notes: error taxonomy, `UiText` + string resources, atomic note writes, delete flow, schema export, R7 guard |
 
 ## Roadmap
 1. **Phase 0 - Blueprint** (done): architecture docs, module contracts, dependency rules
-2. **Phase 1 - Skeleton** (code written; build pending local JDK/Android SDK): 9-module Gradle project, `:core:model` + `:core:common` implemented with unit tests
-3. **Phase 2 - Data layer** (code written; build pending): `:core:domain` port + use cases, `:core:database` Room schema, `:core:data` repository
-4. **Phase 3 - UI layer** (code written; build pending): `:core:designsystem` theme, `:feature:topics` + `:feature:topicdetail` with ViewModel/StateFlow UDF and JVM tests
-5. **Phase 4 - App shell** (code written; build pending): `:app` manual DI container, Compose navigation, `MainActivity`
+2. **Phase 1 - Skeleton** (done): 10-module Gradle project, `:core:model` + `:core:common` implemented with unit tests
+3. **Phase 2 - Data layer** (done): `:core:domain` port + use cases, `:core:database` Room schema, `:core:data` repository
+4. **Phase 3 - UI layer** (done): `:core:designsystem` theme, `:feature:topics` + `:feature:topicdetail` with ViewModel/StateFlow UDF and JVM tests
+5. **Phase 4 - App shell** (done): `:app` manual DI container, Compose navigation, `MainActivity`
 6. **Phase 5 - Maintainability test** (done): Gradle wrapper, GitHub Actions CI, `:core:testing` shared fake, search end-to-end inside domain/data/database/topics, architecture guard script (`scripts/check_architecture.py`)
-7. **Phase 6 - Extend**: add a second data source / more features without cross-module edits
+7. **Phase 6 - Hardening** (done): typed `AppError` + `UiText`, all copy in `strings.xml` (guard rule R7), atomic note write that bumps the topic timestamp, delete flow, exported Room schema; CI green, 41 tests, debug APK built
+8. **Phase 7 - Extend**: Compose UI tests, migration test on the exported schema, add a second data source / more features without cross-module edits
 
 ## Note
 This is a study repository. All implementation code is written by me.

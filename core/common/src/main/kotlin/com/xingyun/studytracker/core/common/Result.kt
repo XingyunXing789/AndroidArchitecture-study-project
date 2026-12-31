@@ -1,13 +1,19 @@
 package com.xingyun.studytracker.core.common
 
+import com.xingyun.studytracker.core.model.AppError
+
 /**
  * Explicit result of an operation that can fail without throwing.
  *
  * Invariant: an instance is exactly one of [Success] or [Error].
+ *
+ * [Error] carries an [AppError] value, not a Throwable: the reason a write
+ * failed is a domain fact (blank title, missing topic, storage), and the UI
+ * layer translates that fact into a localized message.
  */
 sealed interface Result<out T> {
     data class Success<out T>(val data: T) : Result<T>
-    data class Error(val throwable: Throwable) : Result<Nothing>
+    data class Error(val error: AppError) : Result<Nothing>
 }
 
 /** Returns the data on success, or null on error. */
