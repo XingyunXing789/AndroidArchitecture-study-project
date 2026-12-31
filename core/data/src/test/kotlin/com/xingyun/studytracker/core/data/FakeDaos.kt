@@ -20,10 +20,17 @@ class FakeTopicDao : TopicDao {
     var touchCalls: Int = 0
     var deleteCalls: Int = 0
 
+    /** Last string handed to [search]; lets tests assert escaping happened. */
+    var lastSearchQuery: String? = null
+
     override fun observeAll(): Flow<List<TopicEntity>> = topics
 
     override fun search(query: String): Flow<List<TopicEntity>> {
-        val needle = query.lowercase()
+        lastSearchQuery = query
+        // Mimic the real SQL: LIKE with ESCAPE '\' turns "100\%" into the
+        // literal text "100%", so strip the escapes before a plain substring
+        // match. This keeps the fake honest about what Room would return.
+        val needle = query.replace("\\", "").lowercase()
         return topics.map { list ->
             list.filter { entity ->
                 entity.title.lowercase().contains(needle) ||

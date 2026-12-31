@@ -40,6 +40,7 @@ jobs:
           :core:common:test
           :core:domain:test
           :core:data:testDebugUnitTest
+          :core:database:testDebugUnitTest
           :feature:topics:testDebugUnitTest
           :feature:topicdetail:testDebugUnitTest
 

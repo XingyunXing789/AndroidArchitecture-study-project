@@ -10,6 +10,7 @@ import com.xingyun.studytracker.core.database.entity.NoteEntity
 import com.xingyun.studytracker.core.database.entity.TopicEntity
 import com.xingyun.studytracker.core.database.mapper.toDomain
 import com.xingyun.studytracker.core.database.mapper.toEntity
+import com.xingyun.studytracker.core.database.query.LikeEscape
 import com.xingyun.studytracker.core.domain.repository.TopicRepository
 import com.xingyun.studytracker.core.model.AppError
 import com.xingyun.studytracker.core.model.Note
@@ -45,7 +46,10 @@ class OfflineFirstTopicRepository(
         topicDao.observeAll().map { entities -> entities.map(TopicEntity::toDomain) }
 
     override fun searchTopics(query: String): Flow<List<Topic>> =
-        topicDao.search(query).map { entities -> entities.map(TopicEntity::toDomain) }
+        // LIKE wildcard semantics are SQLite dialect knowledge, so escaping
+        // happens through :core:database, not here. The DAO's SQL declares
+        // ESCAPE '\' and expects an already-escaped pattern body.
+        topicDao.search(LikeEscape.escape(query)).map { entities -> entities.map(TopicEntity::toDomain) }
 
     override fun observeTopic(topicId: Long): Flow<Topic?> =
         topicDao.observeById(topicId).map { entity -> entity?.toDomain() }

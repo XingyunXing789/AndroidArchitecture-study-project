@@ -20,16 +20,21 @@ interface TopicDao {
     /**
      * Case-insensitive substring search over title and description.
      *
+     * The [query] parameter MUST be pre-escaped with
+     * [com.xingyun.studytracker.core.database.query.LikeEscape.escape]: the
+     * SQL below declares `ESCAPE '\'`, so `%`, `_` and `\` typed by the user
+     * are matched literally instead of acting as wildcards. Searching
+     * "100%" then finds the literal text "100%", not everything.
+     *
      * SQLite LIKE is case-insensitive for ASCII letters, and because the
      * result is a Flow, the list re-emits whenever the table changes while a
-     * query is active. Characters % and _ typed by the user act as LIKE
-     * wildcards; that is acceptable for a local single-user search and is
-     * stated here instead of being hidden.
+     * query is active.
      */
     @Query(
         """
         SELECT * FROM topics
-        WHERE title LIKE '%' || :query || '%' OR description LIKE '%' || :query || '%'
+        WHERE title LIKE '%' || :query || '%' ESCAPE '\'
+           OR description LIKE '%' || :query || '%' ESCAPE '\'
         ORDER BY updated_at_millis DESC
         """,
     )

@@ -34,4 +34,10 @@ dependencies {
     api(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    // Pure-JVM tests only: LikeEscape unit tests and the schema contract test
+    // that parses the exported 1.json. No Robolectric on purpose - everything
+    // here must run in a plain JVM to stay fast.
+    testImplementation(libs.junit)
+    testImplementation(libs.gson)
 }

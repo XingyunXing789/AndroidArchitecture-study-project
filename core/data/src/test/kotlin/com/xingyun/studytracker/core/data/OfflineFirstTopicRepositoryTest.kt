@@ -108,6 +108,39 @@ class OfflineFirstTopicRepositoryTest {
     }
 
     @Test
+    fun `searchTopics escapes LIKE wildcards before the query reaches the DAO`() = runTest(testDispatcher) {
+        repository.searchTopics("100%").first()
+
+        assertEquals("100\\%", topicDao.lastSearchQuery)
+    }
+
+    @Test
+    fun `searching a percent sign matches the literal text only`() = runTest(testDispatcher) {
+        topicDao.topics.value = listOf(
+            TopicEntity(
+                id = 1L,
+                title = "100% off sale",
+                description = "",
+                status = StudyStatus.NOT_STARTED.name,
+                updatedAtMillis = FIXED_TIME,
+            ),
+            TopicEntity(
+                id = 2L,
+                title = "100 days of code",
+                description = "",
+                status = StudyStatus.NOT_STARTED.name,
+                updatedAtMillis = FIXED_TIME + 1,
+            ),
+        )
+
+        val topics: List<Topic> = repository.searchTopics("100%").first()
+
+        // The fake DAO mimics ESCAPE '\' semantics: without escaping, LIKE
+        // would treat "100%" as a prefix match and return both topics.
+        assertEquals(listOf("100% off sale"), topics.map { it.title })
+    }
+
+    @Test
     fun `updateStatus on a missing topic returns TopicNotFound`() = runTest(testDispatcher) {
         val result = repository.updateStatus(topicId = 99L, status = StudyStatus.DONE)
 
