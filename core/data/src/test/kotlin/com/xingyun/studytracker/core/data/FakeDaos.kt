@@ -20,6 +20,16 @@ class FakeTopicDao : TopicDao {
 
     override fun observeAll(): Flow<List<TopicEntity>> = topics
 
+    override fun search(query: String): Flow<List<TopicEntity>> {
+        val needle = query.lowercase()
+        return topics.map { list ->
+            list.filter { entity ->
+                entity.title.lowercase().contains(needle) ||
+                    entity.description.lowercase().contains(needle)
+            }.sortedByDescending { entity -> entity.updatedAtMillis }
+        }
+    }
+
     override fun observeById(id: Long): Flow<TopicEntity?> =
         topics.map { list -> list.firstOrNull { it.id == id } }
 
@@ -38,10 +48,6 @@ class FakeTopicDao : TopicDao {
             it[index] = it[index].copy(status = status, updatedAtMillis = updatedAtMillis)
         }
         return 1
-    }
-
-    override suspend fun delete(topic: TopicEntity) {
-        topics.value = topics.value.filterNot { it.id == topic.id }
     }
 }
 

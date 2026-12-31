@@ -1,0 +1,47 @@
+name: CI
+
+# Why this exists: the project is developed on a machine without a local JDK or
+# Android SDK, so GitHub Actions is the place where every push is actually
+# compiled, tested and checked against the architecture rules in docs/02.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Architecture guard + unit tests + debug build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check architecture rules
+        run: python3 scripts/check_architecture.py
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        run: >
+          ./gradlew --no-daemon
+          :core:model:test
+          :core:common:test
+          :core:domain:test
+          :core:data:testDebugUnitTest
+          :feature:topics:testDebugUnitTest
+          :feature:topicdetail:testDebugUnitTest
+
+      - name: Assemble debug APK
+        run: ./gradlew --no-daemon :app:assembleDebug

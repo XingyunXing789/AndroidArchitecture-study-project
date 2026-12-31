@@ -6,6 +6,7 @@ import com.xingyun.studytracker.core.domain.usecase.ObserveTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.UpdateTopicStatusUseCase
 import com.xingyun.studytracker.core.model.StudyStatus
 import com.xingyun.studytracker.core.model.Topic
+import com.xingyun.studytracker.core.testing.FakeTopicRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch

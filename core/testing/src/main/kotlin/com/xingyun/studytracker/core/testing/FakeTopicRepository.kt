@@ -1,4 +1,4 @@
-package com.xingyun.studytracker.feature.topics
+package com.xingyun.studytracker.core.testing
 
 import com.xingyun.studytracker.core.common.Result
 import com.xingyun.studytracker.core.domain.repository.TopicRepository
@@ -10,15 +10,33 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /**
- * In-memory test double of the domain port. No Room, no Android, no coroutines
- * delay: tests stay fast and deterministic.
+ * The single in-memory test double of the [TopicRepository] port.
+ *
+ * Why one shared fake in :core:testing instead of a copy per test folder:
+ * - Every module test (domain, data, feature) needs the same behaviour.
+ * - Ports are expected to grow (search, delete, ...). With copies, each port
+ *   change would force N edits and the copies silently drift apart.
+ *
+ * What it deliberately mimics from Room:
+ * - Observers are backed by [MutableStateFlow], so writes re-emit to readers.
+ * - Topics come back ordered by `updatedAtMillis` descending, newest first.
+ * - A missing topic id makes updateStatus fail with Result.Error.
+ * - Add calls are counted so use case tests can prove invalid input never
+ *   reaches the repository.
  */
 class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository {
+
     private val topics = MutableStateFlow(initial)
     private val notes = MutableStateFlow<Map<Long, List<Note>>>(emptyMap())
     private var nextId: Long = (initial.maxOfOrNull { topic -> topic.id } ?: 0L) + 1L
 
     var addTopicCalls: Int = 0
+        private set
+    var addNoteCalls: Int = 0
+        private set
+    var updateStatusCalls: Int = 0
+        private set
+    var searchCalls: Int = 0
         private set
 
     override fun observeTopics(): Flow<List<Topic>> =
@@ -29,6 +47,17 @@ class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository 
 
     override fun observeNotes(topicId: Long): Flow<List<Note>> =
         notes.map { byTopic -> byTopic[topicId].orEmpty() }
+
+    override fun searchTopics(query: String): Flow<List<Topic>> {
+        searchCalls++
+        val needle = query.lowercase()
+        return topics.map { list ->
+            list.filter { topic ->
+                topic.title.lowercase().contains(needle) ||
+                    topic.description.lowercase().contains(needle)
+            }.sortedByDescending { topic -> topic.updatedAtMillis }
+        }
+    }
 
     override suspend fun addTopic(title: String, description: String): Result<Long> {
         addTopicCalls++
@@ -44,6 +73,7 @@ class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository 
     }
 
     override suspend fun updateStatus(topicId: Long, status: StudyStatus): Result<Unit> {
+        updateStatusCalls++
         val current = topics.value
         if (current.none { topic -> topic.id == topicId }) {
             return Result.Error(IllegalArgumentException("Topic $topicId does not exist"))
@@ -59,6 +89,7 @@ class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository 
     }
 
     override suspend fun addNote(topicId: Long, content: String): Result<Long> {
+        addNoteCalls++
         val id = nextId++
         val note = Note(id = id, topicId = topicId, content = content, createdAtMillis = 2_000L + id)
         notes.value = notes.value + (topicId to (notes.value[topicId].orEmpty() + note))

@@ -20,7 +20,7 @@ object AppViewModelFactory {
     fun topics(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
         initializer {
             TopicsViewModel(
-                getTopics = container.getTopicsUseCase,
+                searchTopics = container.searchTopicsUseCase,
                 addTopic = container.addTopicUseCase,
                 updateTopicStatus = container.updateTopicStatusUseCase,
             )

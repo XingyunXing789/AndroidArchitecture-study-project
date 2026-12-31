@@ -1,6 +1,7 @@
 package com.xingyun.studytracker.core.domain.usecase
 
 import com.xingyun.studytracker.core.common.Result
+import com.xingyun.studytracker.core.testing.FakeTopicRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

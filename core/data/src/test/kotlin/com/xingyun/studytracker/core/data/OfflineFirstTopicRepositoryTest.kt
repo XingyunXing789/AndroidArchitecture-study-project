@@ -71,6 +71,31 @@ class OfflineFirstTopicRepositoryTest {
     }
 
     @Test
+    fun `searchTopics returns only matching entities mapped to domain models`() = runTest(testDispatcher) {
+        topicDao.topics.value = listOf(
+            TopicEntity(
+                id = 1L,
+                title = "Kotlin Flow",
+                description = "cold streams",
+                status = StudyStatus.NOT_STARTED.name,
+                updatedAtMillis = FIXED_TIME,
+            ),
+            TopicEntity(
+                id = 2L,
+                title = "Room database",
+                description = "offline storage",
+                status = StudyStatus.DONE.name,
+                updatedAtMillis = FIXED_TIME + 1,
+            ),
+        )
+
+        val topics: List<Topic> = repository.searchTopics("room").first()
+
+        assertEquals(listOf("Room database"), topics.map { it.title })
+        assertEquals(StudyStatus.DONE, topics.single().status)
+    }
+
+    @Test
     fun `updateStatus on a missing topic returns Error`() = runTest(testDispatcher) {
         val result = repository.updateStatus(topicId = 99L, status = StudyStatus.DONE)
 

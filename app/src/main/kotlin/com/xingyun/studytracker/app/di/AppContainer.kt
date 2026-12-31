@@ -14,6 +14,7 @@ import com.xingyun.studytracker.core.domain.usecase.AddTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.GetTopicsUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveNotesUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveTopicUseCase
+import com.xingyun.studytracker.core.domain.usecase.SearchTopicsUseCase
 import com.xingyun.studytracker.core.domain.usecase.UpdateTopicStatusUseCase
 
 /**
@@ -45,6 +46,9 @@ class AppContainer(context: Context) {
     }
 
     val getTopicsUseCase: GetTopicsUseCase by lazy { GetTopicsUseCase(topicRepository) }
+    val searchTopicsUseCase: SearchTopicsUseCase by lazy {
+        SearchTopicsUseCase(getTopicsUseCase, topicRepository)
+    }
     val observeTopicUseCase: ObserveTopicUseCase by lazy { ObserveTopicUseCase(topicRepository) }
     val observeNotesUseCase: ObserveNotesUseCase by lazy { ObserveNotesUseCase(topicRepository) }
     val addTopicUseCase: AddTopicUseCase by lazy { AddTopicUseCase(topicRepository) }

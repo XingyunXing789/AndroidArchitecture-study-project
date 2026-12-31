@@ -58,6 +58,7 @@ fun TopicsRoute(
         state = state,
         onAddTopic = viewModel::onAddTopic,
         onStatusChange = viewModel::onStatusChange,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
         onErrorDismiss = viewModel::onErrorShown,
         onTopicClick = onTopicClick,
         modifier = modifier,
@@ -74,6 +75,7 @@ fun TopicsScreen(
     state: TopicsUiState,
     onAddTopic: (String, String) -> Unit,
     onStatusChange: (Long, StudyStatus) -> Unit,
+    onSearchQueryChange: (String) -> Unit,
     onErrorDismiss: () -> Unit,
     onTopicClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -98,6 +100,18 @@ fun TopicsScreen(
                 .padding(horizontal = 16.dp),
         ) {
             AddTopicForm(onAddTopic = onAddTopic)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Search box is stateless: its text is owned by the ViewModel
+            // (state.searchQuery), so it survives rotation and stays in sync
+            // with the filtered list.
+            OutlinedTextField(
+                value = state.searchQuery,
+                onValueChange = onSearchQueryChange,
+                label = { Text("Search topics") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(modifier = Modifier.height(12.dp))
 
             when {
@@ -117,7 +131,11 @@ fun TopicsScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "No topics yet. Add your first study topic above.",
+                        text = if (state.searchQuery.isBlank()) {
+                            "No topics yet. Add your first study topic above."
+                        } else {
+                            "No topics match your search."
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

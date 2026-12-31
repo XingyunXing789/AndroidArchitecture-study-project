@@ -39,6 +39,9 @@ class OfflineFirstTopicRepository(
     override fun observeTopics(): Flow<List<Topic>> =
         topicDao.observeAll().map { entities -> entities.map(TopicEntity::toDomain) }
 
+    override fun searchTopics(query: String): Flow<List<Topic>> =
+        topicDao.search(query).map { entities -> entities.map(TopicEntity::toDomain) }
+
     override fun observeTopic(topicId: Long): Flow<Topic?> =
         topicDao.observeById(topicId).map { entity -> entity?.toDomain() }
 

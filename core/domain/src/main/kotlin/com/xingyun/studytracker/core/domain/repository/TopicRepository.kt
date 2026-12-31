@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.Flow
 interface TopicRepository {
     fun observeTopics(): Flow<List<Topic>>
 
+    /** Case-insensitive substring search over title and description. */
+    fun searchTopics(query: String): Flow<List<Topic>>
+
     fun observeTopic(topicId: Long): Flow<Topic?>
 
     fun observeNotes(topicId: Long): Flow<List<Note>>

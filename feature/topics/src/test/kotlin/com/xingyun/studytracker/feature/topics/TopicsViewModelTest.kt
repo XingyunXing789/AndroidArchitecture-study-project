@@ -2,9 +2,11 @@ package com.xingyun.studytracker.feature.topics
 
 import com.xingyun.studytracker.core.domain.usecase.AddTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.GetTopicsUseCase
+import com.xingyun.studytracker.core.domain.usecase.SearchTopicsUseCase
 import com.xingyun.studytracker.core.domain.usecase.UpdateTopicStatusUseCase
 import com.xingyun.studytracker.core.model.StudyStatus
 import com.xingyun.studytracker.core.model.Topic
+import com.xingyun.studytracker.core.testing.FakeTopicRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -38,7 +40,7 @@ class TopicsViewModelTest {
 
     private fun viewModelFor(repository: FakeTopicRepository): TopicsViewModel =
         TopicsViewModel(
-            getTopics = GetTopicsUseCase(repository),
+            searchTopics = SearchTopicsUseCase(GetTopicsUseCase(repository), repository),
             addTopic = AddTopicUseCase(repository),
             updateTopicStatus = UpdateTopicStatusUseCase(repository),
         )
@@ -109,6 +111,34 @@ class TopicsViewModelTest {
         assertEquals(StudyStatus.DONE, viewModel.uiState.value.topics.single().status)
         collector.cancel()
     }
+
+    @Test
+    fun `onSearchQueryChange filters topics and a blank query restores the full list`() =
+        runTest(mainDispatcher) {
+            val repository = FakeTopicRepository(
+                listOf(
+                    topic(1L, "Kotlin Flow"),
+                    topic(2L, "Room database"),
+                ),
+            )
+            val viewModel = viewModelFor(repository)
+
+            val collector = backgroundScope.launch { viewModel.uiState.collect() }
+            advanceUntilIdle()
+
+            viewModel.onSearchQueryChange("room")
+            advanceUntilIdle()
+
+            assertEquals("room", viewModel.uiState.value.searchQuery)
+            assertEquals(listOf("Room database"), viewModel.uiState.value.topics.map { it.title })
+
+            viewModel.onSearchQueryChange("")
+            advanceUntilIdle()
+
+            assertEquals("", viewModel.uiState.value.searchQuery)
+            assertEquals(2, viewModel.uiState.value.topics.size)
+            collector.cancel()
+        }
 
     private fun topic(id: Long, title: String) = Topic(
         id = id,
