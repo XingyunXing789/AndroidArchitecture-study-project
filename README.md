@@ -35,14 +35,16 @@ and re-implement them from scratch with our own code.
 | [docs/02-architecture-blueprint.md](docs/02-architecture-blueprint.md) | Our own architecture blueprint: module map, dependency rules, data flow, milestones |
 | [docs/03-phase-1-notes.md](docs/03-phase-1-notes.md) | Phase 1 notes: Gradle skeleton, `:core:model`, `:core:common`, how to verify |
 | [docs/04-phase-2-notes.md](docs/04-phase-2-notes.md) | Phase 2 notes: Room entities/DAOs, repository port + adapter, use cases, ER model |
+| [docs/05-phase-3-notes.md](docs/05-phase-3-notes.md) | Phase 3 & 4 notes: Compose UI, ViewModel + StateFlow UDF, manual DI, navigation |
 
 ## Roadmap
 1. **Phase 0 - Blueprint** (done): architecture docs, module contracts, dependency rules
 2. **Phase 1 - Skeleton** (code written; build pending local JDK/Android SDK): 9-module Gradle project, `:core:model` + `:core:common` implemented with unit tests
 3. **Phase 2 - Data layer** (code written; build pending): `:core:domain` port + use cases, `:core:database` Room schema, `:core:data` repository
-4. **Phase 3 - UI layer**: `:core:designsystem` + one `:feature:` module (UDF, ViewModel + StateFlow)
-5. **Phase 4 - App shell**: `:app` navigation wiring everything together
-6. **Phase 5 - Extend**: add a second feature by only touching its own module (the maintainability test)
+4. **Phase 3 - UI layer** (code written; build pending): `:core:designsystem` theme, `:feature:topics` + `:feature:topicdetail` with ViewModel/StateFlow UDF and JVM tests
+5. **Phase 4 - App shell** (code written; build pending): `:app` manual DI container, Compose navigation, `MainActivity`
+6. **Phase 5 - Maintainability test**: add search touching only domain + topics feature
+7. **Phase 6 - Extend**: add a second data source / more features without cross-module edits
 
 ## Note
 This is a study repository. All implementation code is written by me.

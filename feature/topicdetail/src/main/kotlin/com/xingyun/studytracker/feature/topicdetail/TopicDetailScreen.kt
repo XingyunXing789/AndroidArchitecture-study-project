@@ -1,0 +1,222 @@
+package com.xingyun.studytracker.feature.topicdetail
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.xingyun.studytracker.core.designsystem.theme.statusColor
+import com.xingyun.studytracker.core.designsystem.theme.statusLabel
+import com.xingyun.studytracker.core.model.Note
+import com.xingyun.studytracker.core.model.StudyStatus
+import com.xingyun.studytracker.core.model.Topic
+
+/** Stateful route for the detail screen. */
+@Composable
+fun TopicDetailRoute(
+    viewModel: TopicDetailViewModel,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    TopicDetailScreen(
+        state = state,
+        onBack = onBack,
+        onStatusChange = viewModel::onStatusChange,
+        onNoteDraftChange = viewModel::onNoteDraftChange,
+        onAddNote = viewModel::onAddNote,
+        onErrorDismiss = viewModel::onErrorShown,
+        modifier = modifier,
+    )
+}
+
+/** Stateless detail screen: renders [state], reports events upward. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TopicDetailScreen(
+    state: TopicDetailUiState,
+    onBack: () -> Unit,
+    onStatusChange: (StudyStatus) -> Unit,
+    onNoteDraftChange: (String) -> Unit,
+    onAddNote: () -> Unit,
+    onErrorDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.errorMessage) {
+        val message = state.errorMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        onErrorDismiss()
+    }
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text("Topic detail") },
+                navigationIcon = {
+                    TextButton(onClick = onBack) { Text("Back") }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { innerPadding ->
+        when {
+            state.isLoading -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+
+            state.topic == null -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "This topic no longer exists.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
+            else -> TopicDetailContent(
+                topic = state.topic,
+                notes = state.notes,
+                noteDraft = state.noteDraft,
+                onStatusChange = onStatusChange,
+                onNoteDraftChange = onNoteDraftChange,
+                onAddNote = onAddNote,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopicDetailContent(
+    topic: Topic,
+    notes: List<Note>,
+    noteDraft: String,
+    onStatusChange: (StudyStatus) -> Unit,
+    onNoteDraftChange: (String) -> Unit,
+    onAddNote: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
+    ) {
+        item(key = "header") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(text = topic.title, style = MaterialTheme.typography.headlineMedium)
+                if (topic.description.isNotBlank()) {
+                    Text(
+                        text = topic.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StudyStatus.entries.forEach { status ->
+                        FilterChip(
+                            selected = topic.status == status,
+                            onClick = { onStatusChange(status) },
+                            label = { Text(statusLabel(status.name)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = statusColor(status.name).copy(alpha = 0.25f),
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "note-input") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = noteDraft,
+                    onValueChange = onNoteDraftChange,
+                    label = { Text("Add a note") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = onAddNote,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Save note")
+                }
+            }
+        }
+
+        item(key = "notes-title") {
+            Text(
+                text = "Notes (${notes.size})",
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+
+        if (notes.isEmpty()) {
+            item(key = "notes-empty") {
+                Text(
+                    text = "No notes yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            items(items = notes, key = { note -> note.id }) { note ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = note.content,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+        }
+    }
+}
