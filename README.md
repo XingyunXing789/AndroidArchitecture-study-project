@@ -33,10 +33,11 @@ and re-implement them from scratch with our own code.
 | --- | --- |
 | [docs/01-reference-analysis.md](docs/01-reference-analysis.md) | Analysis of the reference app: what it is, features, module responsibilities |
 | [docs/02-architecture-blueprint.md](docs/02-architecture-blueprint.md) | Our own architecture blueprint: module map, dependency rules, data flow, milestones |
+| [docs/03-phase-1-notes.md](docs/03-phase-1-notes.md) | Phase 1 notes: Gradle skeleton, `:core:model`, `:core:common`, how to verify |
 
 ## Roadmap
 1. **Phase 0 - Blueprint** (done): architecture docs, module contracts, dependency rules
-2. **Phase 1 - Skeleton**: Gradle multi-module project, module `:core:model` (pure domain models)
+2. **Phase 1 - Skeleton** (code written; build pending local JDK/Android SDK): 9-module Gradle project, `:core:model` + `:core:common` implemented with unit tests
 3. **Phase 2 - Data layer**: `:core:database` + `:core:data` (repository, offline-first)
 4. **Phase 3 - UI layer**: `:core:designsystem` + one `:feature:` module (UDF, ViewModel + StateFlow)
 5. **Phase 4 - App shell**: `:app` navigation wiring everything together
