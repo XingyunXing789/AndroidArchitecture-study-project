@@ -20,7 +20,10 @@ android {
 
 dependencies {
     implementation(project(":core:model"))
-    implementation(libs.androidx.room.runtime)
+    // api, not implementation: StudyDatabase exposes RoomDatabase as its
+    // supertype, so every consumer of this module (currently :app, through
+    // :core:data) needs Room on its compile classpath to resolve the type.
+    api(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 }

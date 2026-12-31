@@ -50,7 +50,7 @@ class TopicsViewModelTest {
         val repository = FakeTopicRepository(listOf(topic(1L, "Kotlin Flow")))
         val viewModel = viewModelFor(repository)
 
-        val collector = backgroundScope.launch { viewModel.uiState.collect() }
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -65,7 +65,7 @@ class TopicsViewModelTest {
         val repository = FakeTopicRepository()
         val viewModel = viewModelFor(repository)
 
-        val collector = backgroundScope.launch { viewModel.uiState.collect() }
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
         viewModel.onAddTopic("Room", "Learn the database layer")
@@ -81,7 +81,7 @@ class TopicsViewModelTest {
         val repository = FakeTopicRepository()
         val viewModel = viewModelFor(repository)
 
-        val collector = backgroundScope.launch { viewModel.uiState.collect() }
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
         viewModel.onAddTopic("   ", "no title")
@@ -102,7 +102,7 @@ class TopicsViewModelTest {
         val repository = FakeTopicRepository(listOf(topic(1L, "Compose")))
         val viewModel = viewModelFor(repository)
 
-        val collector = backgroundScope.launch { viewModel.uiState.collect() }
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
         viewModel.onStatusChange(1L, StudyStatus.DONE)
@@ -123,7 +123,7 @@ class TopicsViewModelTest {
             )
             val viewModel = viewModelFor(repository)
 
-            val collector = backgroundScope.launch { viewModel.uiState.collect() }
+            val collector = backgroundScope.launch { viewModel.uiState.collect { } }
             advanceUntilIdle()
 
             viewModel.onSearchQueryChange("room")

@@ -53,7 +53,7 @@ class TopicDetailViewModelTest {
         repository.addNote(1L, "First note")
         val viewModel = viewModelFor(repository)
 
-        val collector = backgroundScope.launch { viewModel.uiState.collect() }
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -69,7 +69,7 @@ class TopicDetailViewModelTest {
         val repository = FakeTopicRepository(emptyList())
         val viewModel = viewModelFor(repository, topicId = 99L)
 
-        val collector = backgroundScope.launch { viewModel.uiState.collect() }
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isLoading)
@@ -82,7 +82,7 @@ class TopicDetailViewModelTest {
         val repository = FakeTopicRepository(listOf(topic(1L, "Kotlin")))
         val viewModel = viewModelFor(repository)
 
-        val collector = backgroundScope.launch { viewModel.uiState.collect() }
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
         viewModel.onNoteDraftChange("Remember Flow is cold")
@@ -103,7 +103,7 @@ class TopicDetailViewModelTest {
         val repository = FakeTopicRepository(listOf(topic(1L, "Kotlin")))
         val viewModel = viewModelFor(repository)
 
-        val collector = backgroundScope.launch { viewModel.uiState.collect() }
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
         viewModel.onNoteDraftChange("   ")
@@ -126,7 +126,7 @@ class TopicDetailViewModelTest {
         val repository = FakeTopicRepository(listOf(topic(1L, "Kotlin")))
         val viewModel = viewModelFor(repository)
 
-        val collector = backgroundScope.launch { viewModel.uiState.collect() }
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
         advanceUntilIdle()
 
         viewModel.onStatusChange(StudyStatus.IN_PROGRESS)
