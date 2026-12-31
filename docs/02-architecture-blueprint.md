@@ -55,6 +55,7 @@ Each module below states **Responsibility / Inputs / Outputs / Invariants**.
 
 ### :core:data
 - **Responsibility:** repositories = the single source of truth; the ONLY door to data.
+  Implements the port interface `TopicRepository` declared in `:core:domain`.
 - **Inputs:** calls from domain/feature layer (by interface).
 - **Outputs:** `Flow<List<Topic>>`, suspend mutations, domain models only.
 - **Invariants:** features and use cases never touch DAO or entities directly.
@@ -62,7 +63,8 @@ Each module below states **Responsibility / Inputs / Outputs / Invariants**.
 
 ### :core:domain
 - **Responsibility:** use cases: reusable business operations (`GetTopicsUseCase`,
-  `MarkTopicDoneUseCase`).
+  `MarkTopicDoneUseCase`), and the repository **port** `TopicRepository` that the
+  data layer implements (dependency inversion: domain never imports Room).
 - **Inputs:** repository interfaces.
 - **Outputs:** `Flow<UiState-ish domain result>` / suspend functions.
 - **Invariants:** no Compose, no Room, no Android UI imports. Thin orchestration only.
@@ -90,7 +92,9 @@ Each module below states **Responsibility / Inputs / Outputs / Invariants**.
 2. `:core:model` and `:core:common` depend on NOTHING app-specific.
 3. A feature module MUST NOT import another feature module.
 4. Only `:core:data` and `:core:database` know persistence exists.
-5. Any PR violating a rule is rejected at review time, even if the code "works".
+5. The repository **port** (`TopicRepository`) lives in `:core:domain`; the Room
+   **adapter** (`OfflineFirstTopicRepository`) in `:core:data` implements it.
+6. Any PR violating a rule is rejected at review time, even if the code "works".
 
 ## 5. Data flow (offline-first, same idea as the reference)
 

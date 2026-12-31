@@ -1,0 +1,28 @@
+package com.xingyun.studytracker.core.domain.usecase
+
+import com.xingyun.studytracker.core.common.Result
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AddTopicUseCaseTest {
+    private val repository = FakeTopicRepository()
+    private val useCase = AddTopicUseCase(repository)
+
+    @Test
+    fun `blank title is rejected before touching the repository`() = runTest {
+        val result = useCase(title = "", description = "anything")
+
+        assertTrue(result is Result.Error)
+        assertEquals(0, repository.addTopicCalls)
+    }
+
+    @Test
+    fun `valid topic is delegated exactly once`() = runTest {
+        val result = useCase(title = "Clean Architecture", description = "layers")
+
+        assertTrue(result is Result.Success)
+        assertEquals(1, repository.addTopicCalls)
+    }
+}
