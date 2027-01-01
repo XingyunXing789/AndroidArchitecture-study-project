@@ -1,5 +1,7 @@
 # Android Architecture Study Project
 
+[![CI](https://github.com/XingyunXing789/AndroidArchitecture-study-project/actions/workflows/ci.yml/badge.svg)](https://github.com/XingyunXing789/AndroidArchitecture-study-project/actions/workflows/ci.yml)
+
 ## What this is
 A personal learning project for modern Android architecture.
 Goal: understand and re-implement, by myself, the key ideas of
@@ -39,6 +41,7 @@ and re-implement them from scratch with our own code.
 | [docs/06-phase-5-notes.md](docs/06-phase-5-notes.md) | Phase 5 notes: audit findings, search feature, `:core:testing`, CI, architecture guard |
 | [docs/07-phase-6-notes.md](docs/07-phase-6-notes.md) | Phase 6 notes: error taxonomy, `UiText` + string resources, atomic note writes, delete flow, schema export, R7 guard |
 | [docs/08-phase-7-notes.md](docs/08-phase-7-notes.md) | Phase 7 notes: wildcard-safe search (`LikeEscape` + `ESCAPE '\'`), schema contract test over the exported snapshot, CI coverage for `:core:database` |
+| [docs/09-phase-8-notes.md](docs/09-phase-8-notes.md) | Phase 8 notes: solo-team workflow (issues, feature branch, PR self-review, merge, release), topic editing |
 
 ## Roadmap
 1. **Phase 0 - Blueprint** (done): architecture docs, module contracts, dependency rules
@@ -49,7 +52,8 @@ and re-implement them from scratch with our own code.
 6. **Phase 5 - Maintainability test** (done): Gradle wrapper, GitHub Actions CI, `:core:testing` shared fake, search end-to-end inside domain/data/database/topics, architecture guard script (`scripts/check_architecture.py`)
 7. **Phase 6 - Hardening** (done): typed `AppError` + `UiText`, all copy in `strings.xml` (guard rule R7), atomic note write that bumps the topic timestamp, delete flow, exported Room schema; CI green, 41 tests, debug APK built
 8. **Phase 7 - Correctness** (done): LIKE wildcard escaping (`LikeEscape` in `:core:database` + `ESCAPE '\'`), schema contract test pinning the exported v1 snapshot, CI runs `:core:database` tests; 51 tests, guard PASS
-9. **Phase 8 - Extend**: migration test v1 -> v2, Compose UI tests, add a second data source / more features without cross-module edits
+9. **Phase 8 - Workflow + Edit feature** (done): solo-team workflow (7 real issues, PR template with self-review checklist, feature branch + CI-gated PR #8, GitHub Release v0.1.0 with APK), topic editing end-to-end; 60 tests
+10. **Phase 9 - Extend**: migration test v1 -> v2, Compose UI tests, second data source behind the port
 
 ## Note
 This is a study repository. All implementation code is written by me.
