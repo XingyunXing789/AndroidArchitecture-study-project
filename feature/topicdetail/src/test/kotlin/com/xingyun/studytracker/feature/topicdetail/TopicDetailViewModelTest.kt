@@ -3,6 +3,7 @@ package com.xingyun.studytracker.feature.topicdetail
 import com.xingyun.studytracker.core.designsystem.text.UiText
 import com.xingyun.studytracker.core.domain.usecase.AddNoteUseCase
 import com.xingyun.studytracker.core.domain.usecase.DeleteTopicUseCase
+import com.xingyun.studytracker.core.domain.usecase.UpdateTopicDetailsUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveNotesUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.UpdateTopicStatusUseCase
@@ -45,6 +46,7 @@ class TopicDetailViewModelTest {
             observeTopic = ObserveTopicUseCase(repository),
             observeNotes = ObserveNotesUseCase(repository),
             updateTopicStatus = UpdateTopicStatusUseCase(repository),
+            updateTopicDetails = UpdateTopicDetailsUseCase(repository),
             addNote = AddNoteUseCase(repository),
             deleteTopic = DeleteTopicUseCase(repository),
         )
@@ -183,4 +185,54 @@ class TopicDetailViewModelTest {
         status = StudyStatus.NOT_STARTED,
         updatedAtMillis = 1_000L + id,
     )
+
+    @Test
+    fun `onEditTopic persists the new details and the state re-emits them`() = runTest(mainDispatcher) {
+        val repository = FakeTopicRepository(listOf(topic(1L, "Old title")))
+        val viewModel = viewModelFor(repository)
+
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        viewModel.onEditTopic("New title", "New description")
+        advanceUntilIdle()
+
+        assertEquals(1, repository.updateDetailsCalls)
+        assertEquals("New title", viewModel.uiState.value.topic?.title)
+        assertEquals("New description", viewModel.uiState.value.topic?.description)
+        assertNull(viewModel.uiState.value.errorMessage)
+        collector.cancel()
+    }
+
+    @Test
+    fun `onEditTopic with blank title reports TitleBlank and keeps old values`() = runTest(mainDispatcher) {
+        val repository = FakeTopicRepository(listOf(topic(1L, "Old title")))
+        val viewModel = viewModelFor(repository)
+
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        viewModel.onEditTopic("   ", "")
+        advanceUntilIdle()
+
+        assertEquals(0, repository.updateDetailsCalls)
+        assertEquals(UiText.Resource(R.string.error_title_blank), viewModel.uiState.value.errorMessage)
+        assertEquals("Old title", viewModel.uiState.value.topic?.title)
+        collector.cancel()
+    }
+
+    @Test
+    fun `onEditTopic on a missing topic reports not-found`() = runTest(mainDispatcher) {
+        val repository = FakeTopicRepository(emptyList())
+        val viewModel = viewModelFor(repository, topicId = 99L)
+
+        val collector = backgroundScope.launch { viewModel.uiState.collect { } }
+        advanceUntilIdle()
+
+        viewModel.onEditTopic("New title", "")
+        advanceUntilIdle()
+
+        assertEquals(UiText.Resource(R.string.error_topic_not_found), viewModel.uiState.value.errorMessage)
+        collector.cancel()
+    }
 }

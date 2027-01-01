@@ -62,6 +62,21 @@ interface TopicDao {
     suspend fun touch(id: Long, updatedAtMillis: Long): Int
 
     /**
+     * Rewrites title and description and stamps [updatedAtMillis] in the
+     * same statement, so "updatedAtMillis = when the row was last touched"
+     * holds for edits too. Returns the number of updated rows
+     * (0 = topic does not exist).
+     */
+    @Query(
+        """
+        UPDATE topics
+        SET title = :title, description = :description, updated_at_millis = :updatedAtMillis
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateDetails(id: Long, title: String, description: String, updatedAtMillis: Long): Int
+
+    /**
      * Deletes a topic. Notes are removed by the ON DELETE CASCADE foreign key
      * declared on NoteEntity, so no orphan rows can survive. Returns the
      * number of deleted rows (0 = topic does not exist).

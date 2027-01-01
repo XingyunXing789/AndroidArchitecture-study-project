@@ -39,10 +39,15 @@ class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository 
         private set
     var updateStatusCalls: Int = 0
         private set
+    var updateDetailsCalls: Int = 0
+        private set
     var searchCalls: Int = 0
         private set
     var deleteCalls: Int = 0
         private set
+
+    /** Timestamp handed out to edit/note writes; tests can move it forward. */
+    var nowMillis: Long = 2_000L
 
     override fun observeTopics(): Flow<List<Topic>> =
         topics.map { list -> list.sortedByDescending { topic -> topic.updatedAtMillis } }
@@ -121,6 +126,27 @@ class FakeTopicRepository(initial: List<Topic> = emptyList()) : TopicRepository 
         }
         topics.value = current.filterNot { topic -> topic.id == topicId }
         notes.value = notes.value - topicId
+        return Result.Success(Unit)
+    }
+
+    override suspend fun updateTopicDetails(topicId: Long, title: String, description: String): Result<Unit> {
+        updateDetailsCalls++
+        if (title.isBlank()) return Result.Error(AppError.Validation.TitleBlank)
+        val current = topics.value
+        if (current.none { topic -> topic.id == topicId }) {
+            return Result.Error(AppError.TopicNotFound(topicId))
+        }
+        topics.value = current.map { topic ->
+            if (topic.id == topicId) {
+                topic.copy(
+                    title = title.trim(),
+                    description = description.trim(),
+                    updatedAtMillis = nowMillis,
+                )
+            } else {
+                topic
+            }
+        }
         return Result.Success(Unit)
     }
 }

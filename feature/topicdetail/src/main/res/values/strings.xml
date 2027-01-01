@@ -4,6 +4,12 @@
     <string name="detail_back">Back</string>
     <string name="detail_missing">This topic no longer exists.</string>
     <string name="detail_delete">Delete</string>
+    <string name="detail_edit">Edit</string>
+    <string name="detail_edit_dialog_title">Edit topic</string>
+    <string name="detail_edit_title_label">Topic title</string>
+    <string name="detail_edit_description_label">Description (optional)</string>
+    <string name="detail_edit_save">Save</string>
+    <string name="detail_edit_cancel">Cancel</string>
     <string name="detail_delete_dialog_title">Delete this topic?</string>
     <string name="detail_delete_dialog_text">Its notes will be deleted too. This cannot be undone.</string>
     <string name="detail_delete_confirm">Delete</string>

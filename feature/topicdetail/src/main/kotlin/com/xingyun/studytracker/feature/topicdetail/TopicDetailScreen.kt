@@ -67,6 +67,7 @@ fun TopicDetailRoute(
         state = state,
         onBack = onBack,
         onStatusChange = viewModel::onStatusChange,
+        onEditTopic = viewModel::onEditTopic,
         onNoteDraftChange = viewModel::onNoteDraftChange,
         onAddNote = viewModel::onAddNote,
         onDelete = viewModel::onDelete,
@@ -82,6 +83,7 @@ fun TopicDetailScreen(
     state: TopicDetailUiState,
     onBack: () -> Unit,
     onStatusChange: (StudyStatus) -> Unit,
+    onEditTopic: (String, String) -> Unit,
     onNoteDraftChange: (String) -> Unit,
     onAddNote: () -> Unit,
     onDelete: () -> Unit,
@@ -100,6 +102,7 @@ fun TopicDetailScreen(
     // Confirmation dialog visibility is pure UI state: it never outlives the
     // screen and nothing outside this composable needs to know about it.
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -111,6 +114,9 @@ fun TopicDetailScreen(
                 },
                 actions = {
                     if (state.topic != null && !state.isDeleted) {
+                        TextButton(onClick = { showEditDialog = true }) {
+                            Text(stringResource(R.string.detail_edit))
+                        }
                         TextButton(onClick = { showDeleteDialog = true }) {
                             Text(stringResource(R.string.detail_delete))
                         }
@@ -154,6 +160,46 @@ fun TopicDetailScreen(
                     .padding(innerPadding),
             )
         }
+    }
+
+    if (showEditDialog) {
+        // Draft fields live inside the dialog: they reset every time it
+        // opens (keys derived from the current topic), and the ViewModel
+        // only ever sees the confirmed values.
+        var editTitle by remember(showEditDialog) { mutableStateOf(state.topic?.title.orEmpty()) }
+        var editDescription by remember(showEditDialog) { mutableStateOf(state.topic?.description.orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            title = { Text(stringResource(R.string.detail_edit_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = editTitle,
+                        onValueChange = { editTitle = it },
+                        label = { Text(stringResource(R.string.detail_edit_title_label)) },
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = editDescription,
+                        onValueChange = { editDescription = it },
+                        label = { Text(stringResource(R.string.detail_edit_description_label)) },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showEditDialog = false
+                        onEditTopic(editTitle, editDescription)
+                    },
+                ) { Text(stringResource(R.string.detail_edit_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false }) {
+                    Text(stringResource(R.string.detail_edit_cancel))
+                }
+            },
+        )
     }
 
     if (showDeleteDialog) {
