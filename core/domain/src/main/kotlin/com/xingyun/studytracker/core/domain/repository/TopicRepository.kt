@@ -34,6 +34,17 @@ interface TopicRepository {
 
     suspend fun updateStatus(topicId: Long, status: StudyStatus): Result<Unit>
 
+    /**
+     * Rewrites a topic's title and description. Validation matches addTopic:
+     * a blank title fails with
+     * [com.xingyun.studytracker.core.model.AppError.Validation.TitleBlank],
+     * a missing id fails with
+     * [com.xingyun.studytracker.core.model.AppError.TopicNotFound]. A
+     * successful edit refreshes the topic's timestamp, keeping "most
+     * recently touched first" truthful for every write path.
+     */
+    suspend fun updateTopicDetails(topicId: Long, title: String, description: String): Result<Unit>
+
     suspend fun addNote(topicId: Long, content: String): Result<Long>
 
     /**

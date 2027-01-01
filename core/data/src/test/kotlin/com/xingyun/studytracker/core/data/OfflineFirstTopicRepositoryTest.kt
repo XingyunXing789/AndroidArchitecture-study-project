@@ -149,6 +149,55 @@ class OfflineFirstTopicRepositoryTest {
     }
 
     @Test
+    fun `updateTopicDetails rewrites fields and stamps injected time`() = runTest(testDispatcher) {
+        topicDao.topics.value = listOf(
+            TopicEntity(
+                id = 3L,
+                title = "Old title",
+                description = "Old description",
+                status = StudyStatus.IN_PROGRESS.name,
+                updatedAtMillis = FIXED_TIME - 100,
+            ),
+        )
+
+        val result = repository.updateTopicDetails(3L, "  New title  ", "  New description ")
+
+        assertTrue(result is Result.Success)
+        val stored = topicDao.topics.value.single()
+        assertEquals("New title", stored.title)
+        assertEquals("New description", stored.description)
+        assertEquals(FIXED_TIME, stored.updatedAtMillis)
+        assertEquals(StudyStatus.IN_PROGRESS.name, stored.status)
+    }
+
+    @Test
+    fun `updateTopicDetails with blank title returns TitleBlank without writing`() = runTest(testDispatcher) {
+        topicDao.topics.value = listOf(
+            TopicEntity(
+                id = 3L,
+                title = "Old title",
+                description = "",
+                status = StudyStatus.NOT_STARTED.name,
+                updatedAtMillis = FIXED_TIME,
+            ),
+        )
+
+        val result = repository.updateTopicDetails(3L, "   ", "")
+
+        assertEquals(Result.Error(AppError.Validation.TitleBlank), result)
+        assertEquals(0, topicDao.updateDetailsCalls)
+        assertEquals("Old title", topicDao.topics.value.single().title)
+    }
+
+    @Test
+    fun `updateTopicDetails on a missing topic returns TopicNotFound`() = runTest(testDispatcher) {
+        val result = repository.updateTopicDetails(99L, "New title", "")
+
+        assertEquals(Result.Error(AppError.TopicNotFound(99L)), result)
+        assertEquals(1, topicDao.updateDetailsCalls)
+    }
+
+    @Test
     fun `addNote with blank content returns NoteBlank without touching storage`() = runTest(testDispatcher) {
         val result = repository.addNote(topicId = 1L, content = "   ")
 

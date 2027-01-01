@@ -109,6 +109,24 @@ class OfflineFirstTopicRepository(
         }
 
     /**
+     * Same validation contract as addTopic, plus the same "0 rows means the
+     * topic is gone" check as updateStatus. The DAO stamps the new timestamp
+     * in the same UPDATE, so no extra write is needed.
+     */
+    override suspend fun updateTopicDetails(topicId: Long, title: String, description: String): Result<Unit> {
+        if (title.isBlank()) return Result.Error(AppError.Validation.TitleBlank)
+        return ioResult {
+            val updatedRows = topicDao.updateDetails(
+                id = topicId,
+                title = title.trim(),
+                description = description.trim(),
+                updatedAtMillis = timeProvider.nowMillis(),
+            )
+            if (updatedRows == 0) throw TopicNotFoundException(topicId)
+        }
+    }
+
+    /**
      * Single place where exceptions become [Result]:
      * - [CancellationException] is rethrown (structured concurrency).
      * - [TopicNotFoundException] becomes [AppError.TopicNotFound].

@@ -8,6 +8,7 @@ import com.xingyun.studytracker.core.domain.usecase.AddNoteUseCase
 import com.xingyun.studytracker.core.domain.usecase.DeleteTopicUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveNotesUseCase
 import com.xingyun.studytracker.core.domain.usecase.ObserveTopicUseCase
+import com.xingyun.studytracker.core.domain.usecase.UpdateTopicDetailsUseCase
 import com.xingyun.studytracker.core.domain.usecase.UpdateTopicStatusUseCase
 import com.xingyun.studytracker.core.model.Note
 import com.xingyun.studytracker.core.model.StudyStatus
@@ -35,6 +36,7 @@ class TopicDetailViewModel(
     private val observeTopic: ObserveTopicUseCase,
     private val observeNotes: ObserveNotesUseCase,
     private val updateTopicStatus: UpdateTopicStatusUseCase,
+    private val updateTopicDetails: UpdateTopicDetailsUseCase,
     private val addNote: AddNoteUseCase,
     private val deleteTopic: DeleteTopicUseCase,
 ) : ViewModel() {
@@ -87,6 +89,21 @@ class TopicDetailViewModel(
     fun onStatusChange(status: StudyStatus) {
         viewModelScope.launch {
             when (val result = updateTopicStatus(topicId, status)) {
+                is Result.Success -> Unit
+                is Result.Error -> errorMessage.value = result.error.toUiText()
+            }
+        }
+    }
+
+    /**
+     * Applies an edit from the edit dialog. The dialog owns its draft fields
+     * as local UI state; only the confirmed values reach the ViewModel. On
+     * success there is nothing to store - the database Flow re-emits the
+     * updated topic and the screen redraws.
+     */
+    fun onEditTopic(title: String, description: String) {
+        viewModelScope.launch {
+            when (val result = updateTopicDetails(topicId, title, description)) {
                 is Result.Success -> Unit
                 is Result.Error -> errorMessage.value = result.error.toUiText()
             }
