@@ -4,9 +4,21 @@
 
 ## What this is
 A personal learning project for modern Android architecture.
-Goal: understand and re-implement, by myself, the key ideas of
-Clean Architecture, modularization, Jetpack Compose and unidirectional
-data flow (UDF) in a real app-like structure.
+Goal: independently design and implement the key ideas of Clean Architecture,
+modularization, Jetpack Compose and unidirectional data flow (UDF) in a real
+app-like structure, by studying public architecture descriptions, papers and
+documentation. All code is written from scratch; no upstream source code was
+copied. This is an unofficial project with no affiliation to any referenced
+upstream project.
+
+## Repositories
+
+| Platform | Repository | Language | Notes |
+|---|---|---|---|
+| GitHub (English) | https://github.com/XingyunXing789/AndroidArchitecture-study-project | English | this repository |
+| Gitee (中文) | https://gitee.com/felix-luckdev/AndroidArchitecture-study-project | 中文 | independently maintained edition, not a mirror |
+
+The two repositories are maintained independently with separate commit histories and pushed separately. Content is not automatically synced.
 
 The main goal is to learn to **think in architecture**: how to divide modules,
 where each responsibility lives, how data flows in one direction, and how to
@@ -28,7 +40,7 @@ code fast, but to be able to answer:
 - android10/Android-CleanArchitecture — Clean Architecture concepts
 
 We study the **ideas** (offline-first, modularization, UDF, repository pattern)
-and re-implement them from scratch with our own code.
+and implement them independently with our own code.
 
 ## Documentation
 | Doc | Content |
@@ -62,6 +74,21 @@ All content (code, docs, commit messages) is in English only.
 Each phase ends with a short "why is it designed this way" note in the docs.
 
 ## License
-All rights reserved for now. The license will be decided as the project evolves.
-Feedback, issues and discussions are welcome.
-For permission to use, please open an issue or contact me.
+
+This repository is **source-available, non-commercial** software, licensed under
+the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- You may read, study, modify and share the code for **non-commercial purposes**
+  (personal learning, teaching, research, hobby projects).
+- **Commercial use is not permitted** without a separate written commercial
+  license from the author.
+- This is not an OSI-approved open-source license; please describe it as
+  "source-available, non-commercial", not "open source".
+
+## Contributing
+
+Feedback, issues and pull requests are welcome. This is a solo study project
+with no bounty program: contributors are credited by name (README credits or
+release notes) and may reference the work in a portfolio with the author's
+acknowledgement. If a contribution is ever reused in a closed-source or
+commercial edition, the author will request a CLA or written permission first.

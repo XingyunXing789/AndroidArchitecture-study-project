@@ -1,4 +1,4 @@
-# 02 - Architecture Blueprint (our own re-implementation)
+# 02 - Architecture Blueprint (independently implemented from public references)
 
 > This is OUR design, inspired by the reference analysis (doc 01) but deliberately simpler.
 > Rule of thumb: start with the smallest system that obeys the dependency rules, grow it
