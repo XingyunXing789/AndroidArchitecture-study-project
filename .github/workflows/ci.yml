@@ -46,3 +46,15 @@ jobs:
 
       - name: Assemble debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
+
+      # Why upload the APK on every CI run: the project is developed without a
+      # local Android SDK, so CI builds are the only way to install and verify
+      # the app on a real device. Reviewers (including solo self-review) can
+      # download the artifact from the run page instead of rebuilding locally.
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
