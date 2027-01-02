@@ -16,7 +16,7 @@ upstream project.
 | Platform | Repository | Language | Notes |
 |---|---|---|---|
 | GitHub (English) | https://github.com/XingyunXing789/AndroidArchitecture-study-project | English | this repository |
-| Gitee (中文) | https://gitee.com/felix-luckdev/AndroidArchitecture-study-project | 中文 | independently maintained edition, not a mirror |
+| Gitee (Chinese) | https://gitee.com/felix-luckdev/AndroidArchitecture-study-project | 中文 | independently maintained edition, not a mirror |
 
 The two repositories are maintained independently with separate commit histories and pushed separately. Content is not automatically synced.
 
