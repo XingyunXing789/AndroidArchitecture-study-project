@@ -82,13 +82,38 @@ the [PolyForm Noncommercial License 1.0.0](LICENSE).
   (personal learning, teaching, research, hobby projects).
 - **Commercial use is not permitted** without a separate written commercial
   license from the author.
+- Commercial-specific development (enterprise backends, SSO, billing,
+  paid features) is **not carried out in this public repository**; any such
+  core lives outside it and is not published here.
+- Any older commits that were published under a different license (for
+  example MIT) remain under that original license as historical fact; no
+  history is rewritten. The current license applies from the commit that
+  introduced it onward.
 - This is not an OSI-approved open-source license; please describe it as
   "source-available, non-commercial", not "open source".
 
 ## Contributing
 
-Feedback, issues and pull requests are welcome. This is a solo study project
-with no bounty program: contributors are credited by name (README credits or
-release notes) and may reference the work in a portfolio with the author's
-acknowledgement. If a contribution is ever reused in a closed-source or
-commercial edition, the author will request a CLA or written permission first.
+See [CONTRIBUTING.md](CONTRIBUTING.md). In short: **the core commercial
+paths** — the `core/` module contracts, the app architecture and the
+feature module boundaries — take **no external pull requests**; file issues
+and ideas instead. Documentation, tests and example polish are welcome as
+pull requests, and accepted contributions carry a lightweight CLA statement
+so they can travel with a future closed-source or dual-licensed edition
+without copyright disputes.
+
+## Deployment notes
+
+This is an Android **application**, not a server: there is no backend to
+deploy and no server-side data directory. Build and run it locally:
+
+```bash
+./gradlew :app:assembleDebug     # debug APK in app/build/outputs/apk/
+./gradlew test                   # JVM unit tests
+```
+
+Install the debug APK on a device or emulator with Android Studio or
+`adb install`. Machine-specific paths (Android SDK location) live in
+`local.properties`, which is gitignored on purpose — every developer
+generates their own. The app stores its data in the device's private
+storage only; there is nothing on any server to back up.
