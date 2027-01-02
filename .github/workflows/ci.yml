@@ -44,6 +44,9 @@ jobs:
           :feature:topics:testDebugUnitTest
           :feature:topicdetail:testDebugUnitTest
 
+      - name: Android Lint
+        run: ./gradlew --no-daemon :app:lintDebug
+
       - name: Assemble debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
 
